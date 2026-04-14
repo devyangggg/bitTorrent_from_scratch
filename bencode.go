@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"strconv"
 )
 
@@ -17,7 +16,6 @@ func int_decode(val string) (int, int){
 			res += string(item)
 		}
 	}
-	fmt.Println(res)
 	
 	int_res, _ := strconv.Atoi(res)
 	return int_res, length2 + 1
@@ -28,13 +26,11 @@ func str_decode(val string) (string, int){
 	var length int
 	for i = 0;i<len(val);i++{
 		if string(val[i]) == ":"{
-
 			break
 		}
 	}
 	length, _= strconv.Atoi(val[:i])
 	i++
-	fmt.Println(val[i:i+length])
 	return val[i:i+length], i+length
 }
 
@@ -87,9 +83,87 @@ func dict_decode(val string) (map[string]any, int) {
     return res, i + 1
 }
 
-
-func main() {
-	// int_decode("i23e")
-	// str_decode("5:hello")
-	fmt.Println(list_decode("l5:helloi42ee"))
+func int_encode(val int) string {
+	return "i" + strconv.Itoa(val) + "e"
 }
+
+func str_encode(val string) string {
+	return strconv.Itoa(len(val)) + ":" + val
+}
+
+func list_encode(val []any) string {
+	result := "l"
+	for _, item := range val {
+		switch v := item.(type) {
+		case int:
+			result += int_encode(v)
+		case string:
+			result += str_encode(v)
+		case []any:
+			result += list_encode(v)
+		case map[string]any:
+			result += dict_encode(v)
+		}
+	}
+	result += "e"
+	return result
+}
+
+func dict_encode(val map[string]any) string {
+	result := "d"
+	// Bencode requires keys to be sorted
+	keys := make([]string, 0, len(val))
+	for k := range val {
+		keys = append(keys, k)
+	}
+	// Simple bubble sort for keys
+	for i := 0; i < len(keys); i++ {
+		for j := i + 1; j < len(keys); j++ {
+			if keys[i] > keys[j] {
+				keys[i], keys[j] = keys[j], keys[i]
+			}
+		}
+	}
+	
+	for _, key := range keys {
+		result += str_encode(key)
+		switch v := val[key].(type) {
+		case int:
+			result += int_encode(v)
+		case string:
+			result += str_encode(v)
+		case []any:
+			result += list_encode(v)
+		case map[string]any:
+			result += dict_encode(v)
+		}
+	}
+	result += "e"
+	return result
+}
+
+func main_decoder(str string) []any {
+	i := 0
+	var res []any
+	for i<len(str){
+		if string(str[i]) == "d"{
+			main, length := dict_decode(str[i:])
+			res = append(res, main)
+			i += length
+		} else if string(str[i]) == "l"{
+			main, length := list_decode(str[i:])
+			res = append(res, main)
+			i += length
+		} else if string(str[i]) == "i"{
+			main, length := int_decode(str[i:])
+			res = append(res, main)
+			i += length
+		} else {
+			main, length := str_decode(str[i:])
+			res = append(res, main)
+			i += length
+		}
+	}
+	return res
+}
+
