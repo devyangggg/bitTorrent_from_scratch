@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"io"
 )
 
 func main(){
@@ -21,13 +22,12 @@ func main(){
 	}
 	info := torrentMap["info"].(map[string]any)
 
-	tracker(url,info, info["piece length"].(int), "peer_id","port", 0, 0, "Started")
-	
-	// 
 
+	main_res := tracker(url,info, info["length"].(int), "peer_id","6881", 0, 0, "started")
 
-	// fmt.Println(infoMap["name"])
-	// fmt.Println()
+	body, _ := io.ReadAll(main_res)
+
+	fmt.Println(main_decoder(string(body)))
 
 }
 
